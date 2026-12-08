@@ -1,3 +1,9 @@
+// File: applicationController.js
+// Purpose: Handles student job applications, eligibility validation, and application history retrieval.
+// Important functionality:
+//   - applyForJob(): Runs transactional CGPA, backlog_count, and graduation year eligibility checks,
+//     creates the application row, and records a notification.
+//   - getMyApplications(): Returns all applications submitted by the logged-in student.
 
 import pool from "../config/db.js";
 
@@ -5,7 +11,7 @@ export const applyForJob = async (req, res) => {
   const connection = await pool.getConnection();
 
   try {
-    const { job_id } = req.body;
+    const { job_id } = req.body || {};
 
     if (!job_id) {
       return res.status(400).json({
@@ -70,7 +76,9 @@ export const applyForJob = async (req, res) => {
       },
       {
         rule: "Backlogs",
-        passed: Number(student.backlogs) <= Number(job.max_backlogs)
+        passed:
+          Number(student.backlog_count ?? student.backlogs ?? 0) <=
+          Number(job.max_backlogs ?? 0)
       }
     ];
 
@@ -78,12 +86,11 @@ export const applyForJob = async (req, res) => {
       checks.push({
         rule: "Graduation year",
         passed:
-          Number(student.graduation_year) ===
-          Number(job.graduation_year)
+          Number(student.graduation_year) === Number(job.graduation_year)
       });
     }
 
-    const eligible = checks.every(check => check.passed);
+    const eligible = checks.every((check) => check.passed);
 
     if (!eligible) {
       await connection.rollback();
@@ -99,11 +106,7 @@ export const applyForJob = async (req, res) => {
       `INSERT INTO applications
        (student_id, job_id, resume_path, status, applied_at)
        VALUES (?, ?, ?, 'APPLIED', NOW())`,
-      [
-        student.id,
-        job.id,
-        student.resume_path
-      ]
+      [student.id, job.id, student.resume_path ?? null]
     );
 
     // Create notification
@@ -120,13 +123,12 @@ export const applyForJob = async (req, res) => {
 
     await connection.commit();
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       message: "Application submitted successfully",
       applicationId: result.insertId,
       checks
     });
-
   } catch (error) {
     await connection.rollback();
 
@@ -137,11 +139,38 @@ export const applyForJob = async (req, res) => {
       });
     }
 
-    res.status(500).json({
+    console.error("Apply for job error:", error);
+    return res.status(500).json({
       success: false,
       message: "Application failed"
     });
   } finally {
     connection.release();
+  }
+};
+
+export const getMyApplications = async (req, res) => {
+  try {
+    const [rows] = await pool.execute(
+      `SELECT a.id, a.status, a.applied_at, j.job_title, c.company_name
+       FROM applications a
+       JOIN students s ON a.student_id = s.id
+       JOIN jobs j ON a.job_id = j.id
+       JOIN companies c ON j.company_id = c.id
+       WHERE s.user_id = ?
+       ORDER BY a.applied_at DESC`,
+      [req.user.id]
+    );
+
+    return res.json({
+      success: true,
+      data: rows
+    });
+  } catch (error) {
+    console.error("Get my applications error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to load applications"
+    });
   }
 };

@@ -1,3 +1,7 @@
+// File: Login.jsx
+// Purpose: Login page authenticating Student, Admin, and Company users.
+// Important functionality:
+//   - Submits email and password to POST /api/auth/login via AuthContext, stores the JWT, and redirects to /dashboard.
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";

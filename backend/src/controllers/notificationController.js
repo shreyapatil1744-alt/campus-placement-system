@@ -1,3 +1,8 @@
+// File: notificationController.js
+// Purpose: Retrieves user notifications and marks notifications as read.
+// Important functionality:
+//   - getNotifications(): Returns all notifications belonging to the logged-in user, newest first.
+//   - markNotificationRead(): Marks a specific notification as read for the authenticated user.
 
 import pool from "../config/db.js";
 

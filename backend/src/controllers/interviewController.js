@@ -1,3 +1,9 @@
+// File: interviewController.js
+// Purpose: Manages interview scheduling, updates, student interview listings, and interview results.
+// Important functionality:
+//   - scheduleInterview(): Lets COMPANY or ADMIN schedule an interview and notify the student.
+//   - getMyInterviews(): Lists scheduled interviews for the logged-in STUDENT.
+//   - updateInterview() & addInterviewResult(): Updates interview details or records pass/fail results.
 
 import pool from "../config/db.js";
 
@@ -11,7 +17,7 @@ export const scheduleInterview = async (req, res) => {
       mode,
       location_or_link,
       instructions
-    } = req.body;
+    } = req.body || {};
 
     if (!round_name || !interview_date || !mode) {
       return res.status(400).json({
@@ -28,7 +34,7 @@ export const scheduleInterview = async (req, res) => {
     }
 
     const [applications] = await pool.execute(
-      `SELECT a.id, a.student_id, a.status, c.user_id AS recruiter_id
+      `SELECT a.id, a.student_id, a.status, c.user_id AS company_user_id
        FROM applications a
        JOIN jobs j ON a.job_id = j.id
        JOIN companies c ON j.company_id = c.id
@@ -46,8 +52,8 @@ export const scheduleInterview = async (req, res) => {
     const application = applications[0];
 
     if (
-      req.user.role === "RECRUITER" &&
-      Number(application.recruiter_id) !== Number(req.user.id)
+      req.user.role === "COMPANY" &&
+      Number(application.company_user_id) !== Number(req.user.id)
     ) {
       return res.status(403).json({
         success: false,
@@ -135,7 +141,7 @@ export const getMyInterviews = async (req, res) => {
   }
 };
 
-// Recruiter or TPO updates an interview
+// Company or Admin updates an interview
 export const updateInterview = async (req, res) => {
   try {
     const { id } = req.params;
@@ -146,10 +152,10 @@ export const updateInterview = async (req, res) => {
       location_or_link,
       instructions,
       status
-    } = req.body;
+    } = req.body || {};
 
     const [rows] = await pool.execute(
-      `SELECT i.id, c.user_id AS recruiter_id
+      `SELECT i.id, c.user_id AS company_user_id
        FROM interviews i
        JOIN applications a ON i.application_id = a.id
        JOIN jobs j ON a.job_id = j.id
@@ -166,8 +172,8 @@ export const updateInterview = async (req, res) => {
     }
 
     if (
-      req.user.role === "RECRUITER" &&
-      Number(rows[0].recruiter_id) !== Number(req.user.id)
+      req.user.role === "COMPANY" &&
+      Number(rows[0].company_user_id) !== Number(req.user.id)
     ) {
       return res.status(403).json({
         success: false,
@@ -229,7 +235,7 @@ export const updateInterview = async (req, res) => {
 export const addInterviewResult = async (req, res) => {
   try {
     const { id } = req.params;
-    const { result, feedback } = req.body;
+    const { result, feedback } = req.body || {};
 
     if (!["PENDING", "PASSED", "FAILED", "ON_HOLD"].includes(result)) {
       return res.status(400).json({
@@ -240,7 +246,7 @@ export const addInterviewResult = async (req, res) => {
 
     const [rows] = await pool.execute(
       `SELECT i.id, i.application_id, a.student_id,
-              c.user_id AS recruiter_id
+              c.user_id AS company_user_id
        FROM interviews i
        JOIN applications a ON i.application_id = a.id
        JOIN jobs j ON a.job_id = j.id
@@ -259,8 +265,8 @@ export const addInterviewResult = async (req, res) => {
     const interview = rows[0];
 
     if (
-      req.user.role === "RECRUITER" &&
-      Number(interview.recruiter_id) !== Number(req.user.id)
+      req.user.role === "COMPANY" &&
+      Number(interview.company_user_id) !== Number(req.user.id)
     ) {
       return res.status(403).json({
         success: false,

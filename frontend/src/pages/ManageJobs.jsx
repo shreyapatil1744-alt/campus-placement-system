@@ -1,3 +1,8 @@
+// File: ManageJobs.jsx
+// Purpose: Admin page for reviewing and approving or rejecting company job postings.
+// Important functionality:
+//   - Fetches all jobs from GET /jobs.
+//   - Sends PUBLISHED or REJECTED decisions to PATCH /jobs/:id/approval.
 
 import { useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
@@ -16,14 +21,16 @@ export default function ManageJobs() {
   };
 
   useEffect(() => {
-    load();
+    apiRequest("/jobs")
+      .then(result => setJobs(result.data || []))
+      .catch(err => setError(err.message));
   }, []);
 
-  const approve = async (id, status) => {
+  const approve = async (id, decision) => {
     try {
       await apiRequest(`/jobs/${id}/approval`, {
         method: "PATCH",
-        body: JSON.stringify({ status })
+        body: JSON.stringify({ decision })
       });
       load();
     } catch (err) {
@@ -43,7 +50,7 @@ export default function ManageJobs() {
           <p>Status: {job.status}</p>
           {job.status === "PENDING_APPROVAL" && (
             <>
-              <button onClick={() => approve(job.id, "APPROVED")}>
+              <button onClick={() => approve(job.id, "PUBLISHED")}>
                 Approve
               </button>
               <button

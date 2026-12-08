@@ -1,4 +1,9 @@
 
+// File: Applications.jsx
+// Purpose: Displays the logged-in Student's submitted job applications and their statuses.
+// Important functionality:
+//   - Fetches personal application history from GET /applications/me.
+
 import { useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
 

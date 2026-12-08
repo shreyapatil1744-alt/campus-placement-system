@@ -1,3 +1,8 @@
+// File: interviewRoutes.js
+// Purpose: Defines API endpoints for interview scheduling, student viewing, and result recording.
+// Important functionality:
+//   - Allows COMPANY and ADMIN users to schedule, update, and record interview results.
+//   - Allows STUDENT users to view their scheduled interviews via GET /interviews/me.
 
 import express from "express";
 import {
@@ -6,15 +11,14 @@ import {
   updateInterview,
   addInterviewResult
 } from "../controllers/interviewController.js";
-
-import { authenticate, authorize } from "../middleware/auth.js";
+import { authenticate, authorize } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
 router.post(
   "/applications/:id/interviews",
   authenticate,
-  authorize("RECRUITER", "TPO"),
+  authorize("COMPANY", "ADMIN"),
   scheduleInterview
 );
 
@@ -28,14 +32,14 @@ router.get(
 router.put(
   "/interviews/:id",
   authenticate,
-  authorize("RECRUITER", "TPO"),
+  authorize("COMPANY", "ADMIN"),
   updateInterview
 );
 
 router.post(
   "/interviews/:id/result",
   authenticate,
-  authorize("RECRUITER", "TPO"),
+  authorize("COMPANY", "ADMIN"),
   addInterviewResult
 );
 

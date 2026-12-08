@@ -1,4 +1,9 @@
 
+// File: Notifications.jsx
+// Purpose: Displays account notifications for the logged-in user and supports marking them as read.
+// Important functionality:
+//   - Fetches notifications from GET /notifications and updates read status via PATCH /notifications/:id/read.
+
 import { useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
 
@@ -16,7 +21,9 @@ export default function Notifications() {
   };
 
   useEffect(() => {
-    load();
+    apiRequest("/notifications")
+      .then(result => setItems(result.data || []))
+      .catch(err => setError(err.message));
   }, []);
 
   const markRead = async id => {

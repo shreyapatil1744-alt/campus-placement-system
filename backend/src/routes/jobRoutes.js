@@ -1,3 +1,9 @@
+// File: jobRoutes.js
+// Purpose: Defines API endpoints for listing, creating, and approving job postings.
+// Important functionality:
+//   - GET /: Lists jobs for authenticated users (all jobs for ADMIN, active published jobs for others).
+//   - POST /: Allows approved COMPANY users to create a job posting.
+//   - PATCH /:id/approval: Allows ADMIN users to approve or reject pending jobs.
 
 import express from "express";
 import {
@@ -5,8 +11,7 @@ import {
   approveJob,
   getJobs
 } from "../controllers/jobController.js";
-
-import { authenticate, authorize } from "../middleware/auth.js";
+import { authenticate, authorize } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
@@ -15,14 +20,14 @@ router.get("/", authenticate, getJobs);
 router.post(
   "/",
   authenticate,
-  authorize("RECRUITER"),
+  authorize("COMPANY"),
   createJob
 );
 
 router.patch(
   "/:id/approval",
   authenticate,
-  authorize("TPO"),
+  authorize("ADMIN"),
   approveJob
 );
 

@@ -1,3 +1,8 @@
+// File: Navbar.jsx
+// Purpose: Top navigation bar displaying role-specific links and logout action.
+// Important functionality:
+//   - Renders links tailored to STUDENT, COMPANY, or ADMIN roles.
+//   - Invokes logout() from AuthContext to clear the stored token and redirect to /login.
 
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -23,14 +28,14 @@ export default function Navbar() {
             </>
           )}
 
-          {user.role === "RECRUITER" && (
+          {user.role === "COMPANY" && (
             <>
               <Link to="/company">Company</Link>
               <Link to="/post-job">Post Job</Link>
             </>
           )}
 
-          {user.role === "TPO" && (
+          {user.role === "ADMIN" && (
             <>
               <Link to="/manage-companies">Companies</Link>
               <Link to="/manage-jobs">Manage Jobs</Link>
@@ -38,8 +43,8 @@ export default function Navbar() {
           )}
 
           <Link to="/notifications">Notifications</Link>
-          <button onClick={() => {
-            logout();
+          <button onClick={async () => {
+            await logout();
             navigate("/login");
           }}>
             Logout

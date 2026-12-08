@@ -1,3 +1,7 @@
+// File: resumeController.js
+// Purpose: Handles student PDF resume uploads and stores the uploaded file path in the students table.
+// Important functionality:
+//   - uploadResume(): Validates that Multer parsed a PDF file and updates resume_path for the authenticated student.
 
 import pool from "../config/db.js";
 
@@ -26,13 +30,14 @@ export const uploadResume = async (req, res) => {
       });
     }
 
-    res.json({
+    return res.json({
       success: true,
       message: "Resume uploaded successfully",
       resume: resumePath
     });
   } catch (error) {
-    res.status(500).json({
+    console.error("Resume upload error:", error);
+    return res.status(500).json({
       success: false,
       message: "Resume upload failed"
     });

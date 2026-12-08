@@ -1,3 +1,8 @@
+// File: Register.jsx
+// Purpose: Registration page for creating Student, Admin, and Company accounts via the shared API.
+// Important functionality:
+//   - Submits name, email, password, and selected role (STUDENT, ADMIN, COMPANY) to POST /api/auth/register.
+//   - Stores the returned JWT token via AuthContext and redirects to the role dashboard.
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -29,7 +34,8 @@ export default function Register() {
     try {
       const result = await register(form);
       setMessage(result.message || "Registration successful");
-      setTimeout(() => navigate("/login"), 1000);
+      const hasToken = Boolean(result?.token || result?.data?.token);
+      setTimeout(() => navigate(hasToken ? "/dashboard" : "/login"), 1000);
     } catch (err) {
       setError(err.message);
     }
@@ -67,7 +73,8 @@ export default function Register() {
         <label>Register As</label>
         <select name="role" value={form.role} onChange={change}>
           <option value="STUDENT">Student</option>
-          <option value="RECRUITER">Recruiter</option>
+          <option value="ADMIN">Admin</option>
+          <option value="COMPANY">Company</option>
         </select>
 
         <button type="submit">Register</button>

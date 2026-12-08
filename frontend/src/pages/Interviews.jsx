@@ -1,4 +1,9 @@
 
+// File: Interviews.jsx
+// Purpose: Displays scheduled interview rounds for the logged-in Student.
+// Important functionality:
+//   - Fetches interview details from GET /interviews/me and links to online interview rooms when provided.
+
 import { useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
 

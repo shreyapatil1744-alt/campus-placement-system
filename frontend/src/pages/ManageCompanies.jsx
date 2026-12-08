@@ -1,3 +1,8 @@
+// File: ManageCompanies.jsx
+// Purpose: Admin page for viewing registered companies and approving or rejecting them.
+// Important functionality:
+//   - Fetches all companies from GET /companies.
+//   - Sends approval decisions (APPROVED or REJECTED) to PATCH /companies/:id/approval.
 
 import { useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
@@ -16,14 +21,16 @@ export default function ManageCompanies() {
   };
 
   useEffect(() => {
-    load();
+    apiRequest("/companies")
+      .then(result => setCompanies(result.data || []))
+      .catch(err => setError(err.message));
   }, []);
 
-  const approve = async (id, status) => {
+  const approve = async (id, decision) => {
     try {
       await apiRequest(`/companies/${id}/approval`, {
         method: "PATCH",
-        body: JSON.stringify({ status })
+        body: JSON.stringify({ decision })
       });
       load();
     } catch (err) {
@@ -40,6 +47,7 @@ export default function ManageCompanies() {
         <div className="job-card" key={company.id}>
           <h2>{company.company_name}</h2>
           <p>{company.industry}</p>
+          <p>Email: {company.email}</p>
           <p>Status: {company.approval_status}</p>
           {company.approval_status === "PENDING" && (
             <>

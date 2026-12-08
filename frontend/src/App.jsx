@@ -1,3 +1,8 @@
+// File: App.jsx
+// Purpose: Root React application component configuring client-side routes and role-based access.
+// Important functionality:
+//   - Wraps the app in BrowserRouter and AuthProvider.
+//   - Routes STUDENT, COMPANY, and ADMIN users to their respective protected pages.
 
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
@@ -44,12 +49,12 @@ function AppRoutes() {
             <Route path="/interviews" element={<Interviews />} />
           </Route>
 
-          <Route element={<ProtectedRoute roles={["RECRUITER"]} />}>
+          <Route element={<ProtectedRoute roles={["COMPANY"]} />}>
             <Route path="/company" element={<Company />} />
             <Route path="/post-job" element={<PostJob />} />
           </Route>
 
-          <Route element={<ProtectedRoute roles={["TPO"]} />}>
+          <Route element={<ProtectedRoute roles={["ADMIN"]} />}>
             <Route path="/manage-companies" element={<ManageCompanies />} />
             <Route path="/manage-jobs" element={<ManageJobs />} />
           </Route>

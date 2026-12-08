@@ -1,12 +1,17 @@
+// File: dashboardRoutes.js
+// Purpose: Defines role-specific dashboard API routes for Student, Company, and Admin users.
+// Important functionality:
+//   - GET /student: Protected for STUDENT role.
+//   - GET /company: Protected for COMPANY role.
+//   - GET /admin: Protected for ADMIN role.
 
 import express from "express";
 import {
   getStudentDashboard,
-  getRecruiterDashboard,
-  getTPODashboard
+  getCompanyDashboard,
+  getAdminDashboard
 } from "../controllers/dashboardController.js";
-
-import { authenticate, authorize } from "../middleware/auth.js";
+import { authenticate, authorize } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
@@ -18,17 +23,17 @@ router.get(
 );
 
 router.get(
-  "/recruiter",
+  "/company",
   authenticate,
-  authorize("RECRUITER"),
-  getRecruiterDashboard
+  authorize("COMPANY"),
+  getCompanyDashboard
 );
 
 router.get(
-  "/tpo",
+  "/admin",
   authenticate,
-  authorize("TPO"),
-  getTPODashboard
+  authorize("ADMIN"),
+  getAdminDashboard
 );
 
 export default router;

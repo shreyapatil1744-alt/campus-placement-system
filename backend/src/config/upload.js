@@ -1,10 +1,16 @@
+// File: upload.js
+// Purpose: Configures Multer disk storage and PDF validation for student resume uploads.
+// Important functionality:
+//   - Stores uploaded PDFs in backend/uploads with randomized UUID filenames.
+//   - Enforces PDF-only file filter and a 2 MB maximum file size limit.
 
 import multer from "multer";
 import path from "path";
 import fs from "fs";
 import crypto from "crypto";
+import { fileURLToPath } from "node:url";
 
-const uploadPath = path.resolve("uploads");
+const uploadPath = fileURLToPath(new URL("../../uploads/", import.meta.url));
 
 fs.mkdirSync(uploadPath, { recursive: true });
 

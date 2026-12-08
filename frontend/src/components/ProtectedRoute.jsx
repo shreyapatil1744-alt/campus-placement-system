@@ -1,3 +1,8 @@
+// File: ProtectedRoute.jsx
+// Purpose: Route guard component enforcing authentication and role-based access in React Router.
+// Important functionality:
+//   - Redirects unauthenticated visitors to /login.
+//   - Redirects users whose role is not listed in the allowed roles prop to /dashboard.
 
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";

@@ -1,7 +1,13 @@
+// File: jobController.js
+// Purpose: Handles job posting by approved companies, Admin job approval, and job listing.
+// Important functionality:
+//   - createJob(): Lets approved COMPANY accounts submit job postings for Admin approval.
+//   - approveJob(): Lets ADMIN approve (publish) or reject pending job postings.
+//   - getJobs(): Lists all jobs for ADMIN, or published active jobs for students and companies.
 
 import pool from "../config/db.js";
 
-// Recruiter creates a job
+// Company creates a job
 export const createJob = async (req, res) => {
   try {
     const {
@@ -10,20 +16,25 @@ export const createJob = async (req, res) => {
       location,
       job_type,
       salary_lpa,
+      package: salaryPackage,
       min_cgpa,
       max_backlogs,
       graduation_year,
-      deadline
-    } = req.body;
+      deadline,
+      application_deadline
+    } = req.body || {};
 
-    if (!job_title || !description || !deadline) {
+    const resolvedDeadline = deadline || application_deadline;
+    const resolvedSalary = salary_lpa ?? salaryPackage ?? null;
+
+    if (!job_title || !description || !resolvedDeadline) {
       return res.status(400).json({
         success: false,
         message: "Job title, description and deadline are required"
       });
     }
 
-    // Check whether recruiter has an approved company
+    // Check whether company is approved
     const [companies] = await pool.execute(
       `SELECT id FROM companies
        WHERE user_id = ? AND approval_status = 'APPROVED'`,
@@ -47,38 +58,45 @@ export const createJob = async (req, res) => {
         companies[0].id,
         job_title,
         description,
-        location ?? null,
-        job_type ?? null,
-        salary_lpa ?? null,
-        min_cgpa ?? null,
-        max_backlogs ?? 0,
-        graduation_year ?? null,
-        deadline
+        location || null,
+        job_type || null,
+        resolvedSalary !== "" && resolvedSalary !== null ? Number(resolvedSalary) : null,
+        min_cgpa !== undefined && min_cgpa !== "" ? Number(min_cgpa) : null,
+        max_backlogs !== undefined && max_backlogs !== "" ? Number(max_backlogs) : 0,
+        graduation_year ? Number(graduation_year) : null,
+        resolvedDeadline
       ]
     );
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
-      message: "Job submitted for TPO approval",
+      message: "Job submitted for Admin approval",
       jobId: result.insertId
     });
   } catch (error) {
-    res.status(500).json({
+    console.error("Create job error:", error);
+    return res.status(500).json({
       success: false,
       message: "Job creation failed"
     });
   }
 };
 
-// TPO approves or rejects a job
+// Admin approves or rejects a job
 export const approveJob = async (req, res) => {
   try {
-    const { decision } = req.body;
+    const rawDecision = req.body?.decision || req.body?.status;
+    let decision =
+      typeof rawDecision === "string" ? rawDecision.trim().toUpperCase() : "";
+
+    if (decision === "APPROVED") {
+      decision = "PUBLISHED";
+    }
 
     if (!["PUBLISHED", "REJECTED"].includes(decision)) {
       return res.status(400).json({
         success: false,
-        message: "Decision must be PUBLISHED or REJECTED"
+        message: "Decision must be PUBLISHED (or APPROVED) or REJECTED"
       });
     }
 
@@ -96,23 +114,34 @@ export const approveJob = async (req, res) => {
       });
     }
 
-    res.json({
+    return res.json({
       success: true,
       message: "Job approval updated"
     });
   } catch (error) {
-    res.status(500).json({
+    console.error("Approve job error:", error);
+    return res.status(500).json({
       success: false,
       message: "Job approval failed"
     });
   }
 };
 
-// List published jobs
+// List jobs
 export const getJobs = async (req, res) => {
   try {
+    if (req.user?.role === "ADMIN") {
+      const [rows] = await pool.execute(
+        `SELECT j.*, j.salary_lpa AS package, j.deadline AS application_deadline, c.company_name
+         FROM jobs j
+         JOIN companies c ON j.company_id = c.id
+         ORDER BY j.created_at DESC`
+      );
+      return res.json({ success: true, data: rows });
+    }
+
     const [rows] = await pool.execute(
-      `SELECT j.*, c.company_name
+      `SELECT j.*, j.salary_lpa AS package, j.deadline AS application_deadline, c.company_name
        FROM jobs j
        JOIN companies c ON j.company_id = c.id
        WHERE j.status = 'PUBLISHED'
@@ -121,9 +150,10 @@ export const getJobs = async (req, res) => {
        ORDER BY j.created_at DESC`
     );
 
-    res.json({ success: true, data: rows });
+    return res.json({ success: true, data: rows });
   } catch (error) {
-    res.status(500).json({
+    console.error("Get jobs error:", error);
+    return res.status(500).json({
       success: false,
       message: "Unable to get jobs"
     });

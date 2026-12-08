@@ -1,4 +1,9 @@
 
+// File: PostJob.jsx
+// Purpose: Allows approved Company accounts to submit new job openings for Admin approval.
+// Important functionality:
+//   - Collects job title, description, location, package, eligibility criteria, and deadline and sends POST /jobs.
+
 import { useState } from "react";
 import { apiRequest } from "../services/api";
 

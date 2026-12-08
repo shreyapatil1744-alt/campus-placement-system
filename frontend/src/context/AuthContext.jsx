@@ -1,10 +1,17 @@
+// File: AuthContext.jsx
+// Purpose: Provides React authentication context for Student, Admin, and Company accounts.
+// Important functionality:
+//   - Persists the backend-issued JWT token and user profile in localStorage for subsequent API operations.
+//   - Exposes login(), register() (unified endpoint with role), and logout() across the application.
+/* eslint-disable react-refresh/only-export-components */
 
 import { createContext, useContext, useState } from "react";
-import { apiRequest } from "../services/api";
+import { apiRequest, clearToken, getToken, setToken } from "../services/api";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
+  const [token, setTokenState] = useState(() => getToken());
   const [user, setUser] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("user")) || null;
@@ -13,39 +20,65 @@ export function AuthProvider({ children }) {
     }
   });
 
+  const storeSession = (result) => {
+    const receivedToken = result?.token || result?.data?.token;
+    const sessionUser = result?.user || result?.data?.user;
+
+    if (receivedToken) {
+      setToken(receivedToken);
+      setTokenState(receivedToken);
+    }
+
+    if (sessionUser) {
+      localStorage.setItem("user", JSON.stringify(sessionUser));
+      setUser(sessionUser);
+    }
+
+    return { token: receivedToken, user: sessionUser };
+  };
+
   const login = async (email, password) => {
     const result = await apiRequest("/auth/login", {
       method: "POST",
       body: JSON.stringify({ email, password })
     });
 
-    const token = result.token || result.data?.token;
-    const loggedUser = result.user || result.data?.user;
+    const { token: receivedToken, user: loggedUser } = storeSession(result);
 
-    if (!token || !loggedUser) {
+    if (!receivedToken || !loggedUser) {
       throw new Error("Invalid login response. Check authController.js");
     }
 
-    localStorage.setItem("token", token);
-    localStorage.setItem("user", JSON.stringify(loggedUser));
-    setUser(loggedUser);
+    return result;
   };
 
   const register = async (form) => {
-    return apiRequest("/auth/register", {
+    const result = await apiRequest("/auth/register", {
       method: "POST",
       body: JSON.stringify(form)
     });
+
+    storeSession(result);
+    return result;
   };
 
-  const logout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    setUser(null);
+  const logout = async () => {
+    try {
+      if (getToken()) {
+        await apiRequest("/auth/logout", { method: "POST" });
+      }
+    } catch {
+      // Ignore logout network/expired-token errors and still clear local session
+    } finally {
+      clearToken();
+      localStorage.removeItem("user");
+      setTokenState(null);
+      setUser(null);
+    }
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout }}>
+    <AuthContext.Provider value={{ user, token, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

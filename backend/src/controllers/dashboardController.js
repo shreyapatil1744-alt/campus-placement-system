@@ -1,3 +1,9 @@
+// File: dashboardController.js
+// Purpose: Aggregates summary metrics and recent activity for Student, Company, and Admin dashboards.
+// Important functionality:
+//   - getStudentDashboard(): Returns application counts, upcoming interviews, and recent applications (or empty summary before profile creation).
+//   - getCompanyDashboard(): Returns company approval status, job counts, and applicant summary.
+//   - getAdminDashboard(): Returns overall user, company, job, and application counts for placement admins.
 
 import pool from "../config/db.js";
 
@@ -10,9 +16,21 @@ export const getStudentDashboard = async (req, res) => {
     );
 
     if (!student) {
-      return res.status(404).json({
-        success: false,
-        message: "Student profile not found. Create your profile first."
+      return res.status(200).json({
+        success: true,
+        data: {
+          profileCompleted: false,
+          applicationSummary: {
+            totalApplications: 0,
+            applied: 0,
+            shortlisted: 0,
+            interviews: 0,
+            selected: 0,
+            notSelected: 0
+          },
+          upcomingInterviews: [],
+          recentApplications: []
+        }
       });
     }
 
@@ -60,6 +78,7 @@ export const getStudentDashboard = async (req, res) => {
     return res.status(200).json({
       success: true,
       data: {
+        profileCompleted: true,
         applicationSummary: applicationCounts[0],
         upcomingInterviews,
         recentApplications
@@ -74,8 +93,8 @@ export const getStudentDashboard = async (req, res) => {
   }
 };
 
-// Recruiter dashboard
-export const getRecruiterDashboard = async (req, res) => {
+// Company dashboard
+export const getCompanyDashboard = async (req, res) => {
   try {
     const [[company]] = await pool.execute(
       `SELECT id, company_name, approval_status
@@ -137,21 +156,22 @@ export const getRecruiterDashboard = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error("Recruiter dashboard error:", error);
+    console.error("Company dashboard error:", error);
     return res.status(500).json({
       success: false,
-      message: "Failed to load recruiter dashboard"
+      message: "Failed to load company dashboard"
     });
   }
 };
 
-// TPO dashboard
-export const getTPODashboard = async (req, res) => {
+// Admin dashboard
+export const getAdminDashboard = async (req, res) => {
   try {
     const [[users]] = await pool.execute(
       `SELECT
          SUM(role = 'STUDENT') AS totalStudents,
-         SUM(role = 'RECRUITER') AS totalRecruiters
+         SUM(role = 'COMPANY') AS totalCompanyAccounts,
+         SUM(role = 'ADMIN') AS totalAdmins
        FROM users
        WHERE status = 'ACTIVE'`
     );
@@ -190,10 +210,10 @@ export const getTPODashboard = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error("TPO dashboard error:", error);
+    console.error("Admin dashboard error:", error);
     return res.status(500).json({
       success: false,
-      message: "Failed to load TPO dashboard"
+      message: "Failed to load admin dashboard"
     });
   }
 };

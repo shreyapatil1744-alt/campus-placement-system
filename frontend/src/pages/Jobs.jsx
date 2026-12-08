@@ -1,4 +1,9 @@
 
+// File: Jobs.jsx
+// Purpose: Displays published job openings and lets authenticated Students apply.
+// Important functionality:
+//   - Fetches available jobs from GET /jobs and submits applications via POST /applications.
+
 import { useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
 
