@@ -47,4 +47,53 @@ backend/
 
 Import [the Postman collection](campus-placement-api.postman_collection.json), set the local `accountPassword` variable, and run **Register Student**, **Log In**, and **Log Out**. The collection saves the login JWT and attaches it to protected requests.
 
-The running app mounts the three authentication routes under `/api/auth`. The student profile, company, job, application, interview, notification, and dashboard requests are templates for route modules that still need mounting, role middleware, and compatible database tables. The resume upload route also requires Multer when enabled.
+## Admin and Company APIs
+
+All protected routes require `Authorization: Bearer <token>`. Admin and Company profile records are created along with their user accounts during registration. Company accounts represent recruiters.
+
+### Creating Admin and Recruiter accounts
+
+Use `POST /api/auth/register` with a unique email and a password of at least eight characters:
+
+```json
+{
+  "name": "Example Admin",
+  "email": "admin@example.com",
+  "password": "change-this-password",
+  "role": "ADMIN"
+}
+```
+
+For a recruiter, use `"role": "COMPANY"` instead. Registration creates the Admin profile automatically; Company registration creates a pending company profile. Log in using the same email and password to get a token. The recruiter can then submit company details to `POST /api/companies`; an Admin can review the company.
+
+The current registration endpoint accepts `ADMIN` as a public role choice. This is suitable only for local testing; production deployments should restrict Admin account creation to a trusted provisioning flow.
+
+### Admin
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/admin/me` | View the authenticated Admin profile |
+| `PUT` | `/api/admin/me` | Update the Admin profile |
+| `DELETE` | `/api/admin/me` | Deactivate the Admin account |
+| `GET` | `/api/admin/students` | List student profiles |
+| `POST` | `/api/admin/students` | Create a profile for an existing Student account |
+| `GET` | `/api/admin/students/:id` | View a student profile |
+| `PUT` | `/api/admin/students/:id` | Update student profile and account name/email |
+| `DELETE` | `/api/admin/students/:id` | Deactivate the Student account without deleting placement records |
+
+Creating a student profile requires an existing Student `user_id` and the profile fields `prn_number`, `roll_number`, `course`, `study_year`, `graduation_year`, and `cgpa`. Courses are `BCS`, `BCA`, or `BSC`; study years are `First Year`, `Second Year`, `Third Year`, or `Final Year`.
+
+### Company (Recruiter)
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/companies/me` | View the authenticated Company's profile |
+| `POST` | `/api/companies` | Save the Company's profile for review |
+| `PUT` | `/api/companies/me` | Update the Company's profile |
+| `DELETE` | `/api/companies/me` | Deactivate the Company account while retaining related records |
+| `GET` | `/api/companies` | Admin: list registered companies |
+| `PATCH` | `/api/companies/:id/approval` | Admin: approve or reject a company |
+
+Profile endpoints validate required fields and reject invalid values. Deactivated accounts cannot log in or continue using an existing token.
+
+The app also mounts student, job, application, interview, notification, and dashboard routes. The resume upload route requires Multer and the configured upload directory.

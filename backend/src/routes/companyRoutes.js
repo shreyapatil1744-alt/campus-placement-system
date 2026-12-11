@@ -1,15 +1,16 @@
 // File: companyRoutes.js
 // Purpose: Defines API endpoints for Company profile management and Admin approval.
 // Important functionality:
-//   - GET /me & POST /: Allows authenticated COMPANY users to view and save their company profile.
+//   - GET /me, POST /, PUT /me, and DELETE /me manage the authenticated Company's profile/account.
 //   - GET / & PATCH /:id/approval: Allows ADMIN users to list companies and approve/reject them.
 
 import express from "express";
 import {
-  createCompany,
+  deactivateCompanyAccount,
   getMyCompany,
   getCompanies,
-  approveCompany
+  approveCompany,
+  saveCompanyProfile
 } from "../controllers/companyController.js";
 import { authenticate, authorize } from "../middleware/authMiddleware.js";
 
@@ -26,14 +27,21 @@ router.post(
   "/",
   authenticate,
   authorize("COMPANY"),
-  createCompany
+  saveCompanyProfile
 );
 
 router.put(
   "/me",
   authenticate,
   authorize("COMPANY"),
-  createCompany
+  saveCompanyProfile
+);
+
+router.delete(
+  "/me",
+  authenticate,
+  authorize("COMPANY"),
+  deactivateCompanyAccount
 );
 
 router.get(

@@ -2,7 +2,7 @@
   "info": {
     "name": "Campus Placement API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Import this collection and open its Variables tab. Set a local accountPassword and change accountEmail or baseUrl as needed. Use the collection variables without a separate environment. From the backend folder, run npm ci and npm run dev after configuring MySQL, applying src/config/schema.sql, and setting JWT_SECRET locally. Run Authentication → Register Student for a new account, then Log In and Log Out. Log In saves the JWT, and protected requests attach it when sent. Leave shared password and token values blank. The remaining folders are templates for route modules the current app does not mount."
+    "description": "Import this collection and set accountName, accountEmail, and accountPassword in Variables. Use Register Student, Register Admin, or Register Recruiter to choose an account role; use a different email for each account. Then run Log In so the collection saves its JWT for protected requests. The current backend mounts these APIs. Configure MySQL, apply src/config/schema.sql, and set JWT_SECRET before starting the backend."
   },
   "auth": {
     "type": "noauth"
@@ -131,7 +131,7 @@
             "description": "Creates an active STUDENT account. Use a new email address and a password of at least eight characters.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"{{accountName}}\",\n  \"email\": \"{{accountEmail}}\",\n  \"password\": \"{{accountPassword}}\"\n}",
+              "raw": "{\n  \"name\": \"{{accountName}}\",\n  \"email\": \"{{accountEmail}}\",\n  \"password\": \"{{accountPassword}}\",\n  \"role\": \"STUDENT\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -161,6 +161,86 @@
               }
             }
           ]
+        },
+        {
+          "name": "Register Admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Creates an active ADMIN account and its admin profile. Set accountName, accountEmail, and accountPassword first; use a unique email and a password of at least eight characters.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{accountName}}\",\n  \"email\": \"{{accountEmail}}\",\n  \"password\": \"{{accountPassword}}\",\n  \"role\": \"ADMIN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Register Recruiter",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Creates an active COMPANY (Recruiter) account and a pending company profile. Set accountName, accountEmail, and accountPassword first; use a unique email and a password of at least eight characters.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{accountName}}\",\n  \"email\": \"{{accountEmail}}\",\n  \"password\": \"{{accountPassword}}\",\n  \"role\": \"COMPANY\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         },
         {
           "name": "Log In",
@@ -294,8 +374,8 @@
       ]
     },
     {
-      "name": "Unmounted Route Templates",
-      "description": "These 20 requests map to the route modules and their historical mount paths. The current app exposes only /api/auth, so these requests return 404 until the backend mounts them. The templates also require the role middleware and matching database schema. The current schema only supports STUDENT accounts. Run individual requests using the role stated in each description.",
+      "name": "Placement APIs",
+      "description": "Protected placement workflows. Log in using the role stated in a request description; the collection automatically sends the stored Bearer token.",
       "item": [
         {
           "name": "Student Profiles",
@@ -325,10 +405,10 @@
                     "profile"
                   ]
                 },
-                "description": "STUDENT. Use a unique roll number and a CGPA between 0 and 10.",
+                "description": "STUDENT. Send all required profile fields. The name and email come from the registered account; upload the resume separately. Course must be BCS, BCA, or BSC; study_year must be First Year, Second Year, Third Year, or Final Year. Use a unique PRN and roll number.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"roll_number\": \"POSTMAN-001\",\n  \"graduation_year\": 2027,\n  \"cgpa\": 8.5,\n  \"backlogs\": 0,\n  \"phone\": \"9876543210\"\n}",
+                  "raw": "{\n  \"prn_number\": \"PRN-POSTMAN-001\",\n  \"roll_number\": \"POSTMAN-001\",\n  \"department\": \"Computer\",\n  \"course\": \"BCS\",\n  \"study_year\": \"Final Year\",\n  \"graduation_year\": 2027,\n  \"cgpa\": 8.5,\n  \"backlog_count\": 0,\n  \"phone_number\": \"9876543210\",\n  \"skills\": \"JavaScript, React, SQL\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -427,7 +507,7 @@
                 "description": "STUDENT. Send the fields you want to update.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"cgpa\": 8.7,\n  \"phone\": \"9876543210\"\n}",
+                  "raw": "{\n  \"prn_number\": \"PRN-POSTMAN-001\",\n  \"roll_number\": \"POSTMAN-001\",\n  \"department\": \"Computer\",\n  \"course\": \"BCS\",\n  \"study_year\": \"Final Year\",\n  \"graduation_year\": 2027,\n  \"cgpa\": 8.7,\n  \"backlog_count\": 0,\n  \"phone_number\": \"9876543210\",\n  \"skills\": \"JavaScript, React, SQL\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -538,10 +618,10 @@
                     "companies"
                   ]
                 },
-                "description": "RECRUITER. Use an account without an existing company profile.",
+                "description": "RECRUITER (COMPANY). Register and log in with the Recruiter role first. Registration creates a pending company profile; this request saves its details.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"company_name\": \"Example Technologies\",\n  \"website\": \"https://example.com\",\n  \"industry\": \"Technology\",\n  \"description\": \"Software engineering and consulting.\"\n}",
+                  "raw": "{\n  \"company_name\": \"Example Technologies\",\n  \"contact_person\": \"Alex Recruiter\",\n  \"phone_number\": \"9876543210\",\n  \"website\": \"https://example.com\",\n  \"industry\": \"Technology\",\n  \"address\": \"Pune, Maharashtra\",\n  \"description\": \"Software engineering and consulting.\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -589,7 +669,7 @@
                     "companies"
                   ]
                 },
-                "description": "TPO. Copy the desired row's id into companyId before recording an approval decision."
+                "description": "ADMIN. Copy the desired row's id into companyId before recording an approval decision."
               },
               "event": [
                 {
@@ -637,7 +717,7 @@
                     "approval"
                   ]
                 },
-                "description": "TPO. Allowed decisions are APPROVED and REJECTED.",
+                "description": "ADMIN. Allowed decisions are APPROVED and REJECTED.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"decision\": \"APPROVED\"\n}",
@@ -800,7 +880,7 @@
                     "approval"
                   ]
                 },
-                "description": "TPO. The job must be pending approval. Allowed decisions are PUBLISHED and REJECTED.",
+                "description": "ADMIN. The job must be pending approval. Allowed decisions are PUBLISHED and REJECTED.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"decision\": \"PUBLISHED\"\n}",
@@ -926,7 +1006,7 @@
                     "interviews"
                   ]
                 },
-                "description": "RECRUITER who owns the job or TPO. Set interviewDate to the intended MySQL date/time. Modes are ONLINE, OFFLINE and TELEPHONIC. Saves interviewId.",
+                "description": "RECRUITER who owns the job or ADMIN. Set interviewDate to the intended MySQL date/time. Modes are ONLINE, OFFLINE and TELEPHONIC. Saves interviewId.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"round_name\": \"Technical Round\",\n  \"interview_date\": \"{{interviewDate}}\",\n  \"mode\": \"ONLINE\",\n  \"location_or_link\": \"https://example.com/interview\",\n  \"instructions\": \"Join five minutes early.\"\n}",
@@ -1029,7 +1109,7 @@
                     "{{interviewId}}"
                   ]
                 },
-                "description": "RECRUITER who owns the job or TPO. Allowed statuses are SCHEDULED, RESCHEDULED, CANCELLED and COMPLETED.",
+                "description": "RECRUITER who owns the job or ADMIN. Allowed statuses are SCHEDULED, RESCHEDULED, CANCELLED and COMPLETED.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"interview_date\": \"{{interviewDate}}\",\n  \"status\": \"RESCHEDULED\"\n}",
@@ -1086,7 +1166,7 @@
                     "result"
                   ]
                 },
-                "description": "RECRUITER who owns the job or TPO. Allowed results are PENDING, PASSED, FAILED and ON_HOLD.",
+                "description": "RECRUITER who owns the job or ADMIN. Allowed results are PENDING, PASSED, FAILED and ON_HOLD.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"result\": \"PASSED\",\n  \"feedback\": \"Demonstrated strong problem-solving skills.\"\n}",
@@ -1257,7 +1337,7 @@
               ]
             },
             {
-              "name": "Get Recruiter Dashboard",
+              "name": "Get Company Dashboard",
               "request": {
                 "method": "GET",
                 "header": [
@@ -1267,14 +1347,14 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{baseUrl}}/api/dashboard/recruiter",
+                  "raw": "{{baseUrl}}/api/dashboard/company",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
                     "dashboard",
-                    "recruiter"
+                    "company"
                   ]
                 },
                 "description": "RECRUITER. Create your company profile first."
@@ -1300,7 +1380,7 @@
               ]
             },
             {
-              "name": "Get TPO Dashboard",
+              "name": "Get Admin Dashboard",
               "request": {
                 "method": "GET",
                 "header": [
@@ -1310,17 +1390,17 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{baseUrl}}/api/dashboard/tpo",
+                  "raw": "{{baseUrl}}/api/dashboard/admin",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
                     "dashboard",
-                    "tpo"
+                    "admin"
                   ]
                 },
-                "description": "TPO only."
+                "description": "ADMIN only."
               },
               "event": [
                 {

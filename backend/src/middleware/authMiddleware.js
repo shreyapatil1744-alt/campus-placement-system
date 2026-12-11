@@ -2,11 +2,13 @@
 // Purpose: Authentication and role-based authorization middleware for protected backend routes.
 // Important functionality:
 //   - authenticate(): Extracts and verifies the Bearer JWT from the Authorization header and attaches req.user.
+//     Also checks the account is still active, so deactivated accounts cannot reuse existing tokens.
 //   - authorize(...roles): Restricts route access to users whose req.user.role is in the allowed roles list.
 
 import jwt from "jsonwebtoken";
+import pool from "../config/db.js";
 
-export const authenticate = (req, res, next) => {
+export const authenticate = async (req, res, next) => {
     const authorization = req.headers.authorization;
 
     if (!authorization || !authorization.startsWith("Bearer ")) {
@@ -16,9 +18,10 @@ export const authenticate = (req, res, next) => {
         });
     }
 
+    let user;
     try {
         const token = authorization.slice("Bearer ".length);
-        const user = jwt.verify(token, process.env.JWT_SECRET);
+        user = jwt.verify(token, process.env.JWT_SECRET);
 
         if (typeof user === "string" || !user.id) {
             return res.status(401).json({
@@ -27,13 +30,36 @@ export const authenticate = (req, res, next) => {
             });
         }
 
-        req.user = user;
-        return next();
     } catch (error) {
         return res.status(401).json({
             success: false,
             message: "Invalid or expired token"
         });
+    }
+
+    try {
+        const [rows] = await pool.execute(
+            `SELECT status FROM users WHERE id = ?`,
+            [user.id]
+        );
+        if (!rows.length) {
+            return res.status(401).json({
+                success: false,
+                message: "User account not found"
+            });
+        }
+        if (rows[0].status !== "ACTIVE") {
+            return res.status(403).json({
+                success: false,
+                message: "This account is not active"
+            });
+        }
+
+        req.user = user;
+        return next();
+    } catch (error) {
+        console.error("Authentication account check error:", error);
+        return next(error);
     }
 };
 
